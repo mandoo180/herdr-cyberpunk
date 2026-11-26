@@ -16,7 +16,15 @@ Copy-Item -Force (Join-Path $src 'themes\cyberpunk.json') (Join-Path $appHome 't
 Copy-Item -Force (Join-Path $src 'layouts\cyberpunk.svg') (Join-Path $appHome 'layouts\cyberpunk.svg')
 Copy-Item -Force (Join-Path $src 'layouts\cyberpunk.json') (Join-Path $appHome 'layouts\cyberpunk.json')
 if (Get-Command herdr-app -ErrorAction SilentlyContinue) {
-  herdr-app check (Join-Path $appHome 'mods\cyberpunk')
-  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  # herdr-app is a GUI program on Windows: piping its output makes PowerShell wait for it.
+  $mod = Join-Path $appHome 'mods\cyberpunk'
+  $out = (& herdr-app check $mod 2>&1 | Out-String).Trim()
+  $code = $LASTEXITCODE
+  $out
+  if ($out -match 'headless') {
+    "Check skipped: no desktop session here (for example over ssh). Run it in a Herdr terminal: herdr-app check `"$mod`""
+  } elseif ($code -ne 0) {
+    exit $code
+  }
 }
 "Installed into $appHome. Pick 'cyberpunk' in Settings > Look > Layout."
