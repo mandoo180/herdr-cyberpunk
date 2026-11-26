@@ -17,9 +17,12 @@ Copy-Item -Force (Join-Path $src 'layouts\cyberpunk.svg') (Join-Path $appHome 'l
 Copy-Item -Force (Join-Path $src 'layouts\cyberpunk.json') (Join-Path $appHome 'layouts\cyberpunk.json')
 if (Get-Command herdr-app -ErrorAction SilentlyContinue) {
   # herdr-app is a GUI program on Windows: piping its output makes PowerShell wait for it.
+  # Windows PowerShell turns a native program's stderr into errors; read it as text instead.
   $mod = Join-Path $appHome 'mods\cyberpunk'
-  $out = (& herdr-app check $mod 2>&1 | Out-String).Trim()
+  $ErrorActionPreference = 'Continue'
+  $out = (& herdr-app check $mod 2>&1 | ForEach-Object { "$_" } | Out-String).Trim()
   $code = $LASTEXITCODE
+  $ErrorActionPreference = 'Stop'
   $out
   if ($out -match 'headless') {
     "Check skipped: no desktop session here (for example over ssh). Run it in a Herdr terminal: herdr-app check `"$mod`""
